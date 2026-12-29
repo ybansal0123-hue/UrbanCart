@@ -1,12 +1,12 @@
 {
   "projectId": "ascendant-potential-1drm3",
-  "appId": "1:207575778126:web:c1bf024b9b0ec289cc941f",
-  "apiKey": "AIzaSyCEz1zLdQR0REVfPvJR-XEyAv167YnXASU",
-  "authDomain": "ascendant-potential-1drm3.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-b14e4d3d-b3ca-4c25-b807-a8e3f5ba872a",
-  "storageBucket": "ascendant-potential-1drm3.firebasestorage.app",
-  "messagingSenderId": "207575778126",
-  "measurementId": "",
+  "appId": "1:281020026034:web:a1fa3cf616cd0a3d4e8dab",
+  "apiKey": "AIzaSyCV1v4xDfGFuKDV8mmRGuqc5R999gBK4S4",
+  "authDomain": "urbancart-8d6a9.firebaseapp.com",
+  "firestoreDatabaseId": "default",
+  "storageBucket": "urbancart-8d6a9.firebasestorage.app",
+  "messagingSenderId": "281020026034",
+  "measurementId": "G-X2LMCRHV9Y",
   "oAuthClientId": "207575778126-fksu2p3av0hl0hhpa77qblap15iiiffa.apps.googleusercontent.com",
   "recaptchaSiteKey": ""
 }
