@@ -1,0 +1,330 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Global Primitives ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'ybansal0123@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidNumber(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'description', 'category', 'images',
+          'price', 'weightGrams', 'shippingRatePerKgOverride',
+          'stock', 'status', 'featured', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'description', 'category', 'images',
+          'price', 'weightGrams', 'shippingRatePerKgOverride',
+          'stock', 'status', 'featured', 'allowCod', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidString(data.name, 2, 120)
+        && isValidString(data.description, 5, 2000)
+        && isValidString(data.category, 2, 50)
+        && data.images is list
+        && data.images.size() >= 1
+        && data.images.size() <= 8
+        && data.images[0] is string
+        && data.images[0].size() >= 1
+        && data.images[0].size() <= 1000
+        && isValidNumber(data.price, 1, 10000000)
+        && isValidNumber(data.weightGrams, 1, 50000)
+        && isValidNumber(data.shippingRatePerKgOverride, 0, 100000)
+        && data.stock is int && data.stock >= 0 && data.stock <= 100000
+        && data.status in ['active', 'inactive']
+        && data.featured is bool
+        && (!('allowCod' in data) || data.allowCod is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidShippingSettings(data) {
+      return data.keys().hasAll([
+          'ratePerKg', 'minBillableWeightGrams', 'slabIncrementGrams',
+          'freeShippingThreshold', 'warehouseName', 'warehouseAddress',
+          'warehouseCity', 'warehouseState', 'warehousePin',
+          'onlinePaymentConfigured', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ratePerKg', 'minBillableWeightGrams', 'slabIncrementGrams',
+          'freeShippingThreshold', 'warehouseName', 'warehouseAddress',
+          'warehouseCity', 'warehouseState', 'warehousePin',
+          'onlinePaymentConfigured', 'upiId', 'whatsappNumber', 'updatedAt'
+        ])
+        && isValidNumber(data.ratePerKg, 0, 100000)
+        && isValidNumber(data.minBillableWeightGrams, 100, 50000)
+        && isValidNumber(data.slabIncrementGrams, 100, 10000)
+        && isValidNumber(data.freeShippingThreshold, 0, 10000000)
+        && isValidString(data.warehouseName, 2, 120)
+        && isValidString(data.warehouseAddress, 5, 300)
+        && isValidString(data.warehouseCity, 2, 80)
+        && isValidString(data.warehouseState, 2, 80)
+        && isValidString(data.warehousePin, 6, 6) && data.warehousePin.matches('^[0-9]{6}$')
+        && data.onlinePaymentConfigured is bool
+        && (!('upiId' in data) || isValidString(data.upiId, 0, 100))
+        && (!('whatsappNumber' in data) || isValidString(data.whatsappNumber, 0, 15))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProductSource(data) {
+      return data.keys().hasAll(['productId', 'actualItemName', 'sourceNote', 'updatedAt'])
+        && data.keys().hasOnly(['productId', 'actualItemName', 'sourceNote', 'updatedAt'])
+        && isValidId(data.productId)
+        && isValidString(data.actualItemName, 0, 200)
+        && isValidString(data.sourceNote, 0, 500)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderId', 'customerId', 'customerEmail', 'customerName',
+          'phone', 'address', 'city', 'state', 'pinCode',
+          'items', 'subtotal', 'totalWeightGrams', 'billableWeightGrams',
+          'shippingRatePerKg', 'shippingCharge', 'shippingOverrideReason',
+          'finalAmount', 'paymentMethod', 'paymentStatus', 'orderStatus',
+          'trackingCourier', 'trackingNumber', 'trackingUrl',
+          'adminNotes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderId', 'customerId', 'customerEmail', 'customerName',
+          'phone', 'address', 'city', 'state', 'pinCode',
+          'items', 'subtotal', 'totalWeightGrams', 'billableWeightGrams',
+          'shippingRatePerKg', 'shippingCharge', 'shippingOverrideReason',
+          'finalAmount', 'paymentMethod', 'paymentStatus', 'upiTransactionRef',
+          'orderStatus', 'trackingCourier', 'trackingNumber', 'trackingUrl',
+          'adminNotes', 'createdAt', 'updatedAt'
+        ])
+        && isValidString(data.orderId, 10, 40) && data.orderId.matches('^UC-[0-9]{8}-[A-Z0-9]{4,8}$')
+        && isValidId(data.customerId)
+        && isValidString(data.customerEmail, 3, 180)
+        && isValidString(data.customerName, 2, 120)
+        && isValidString(data.phone, 10, 10) && data.phone.matches('^[6-9][0-9]{9}$')
+        && isValidString(data.address, 8, 300)
+        && isValidString(data.city, 2, 80)
+        && isValidString(data.state, 2, 80)
+        && isValidString(data.pinCode, 6, 6) && data.pinCode.matches('^[0-9]{6}$')
+        && data.items is list
+        && data.items.size() >= 1
+        && data.items.size() <= 20
+        && data.items[0] is map
+        && isValidNumber(data.subtotal, 1, 50000000)
+        && isValidNumber(data.totalWeightGrams, 1, 500000)
+        && isValidNumber(data.billableWeightGrams, 100, 1000000)
+        && isValidNumber(data.shippingRatePerKg, 0, 100000)
+        && isValidNumber(data.shippingCharge, 0, 5000000)
+        && isValidString(data.shippingOverrideReason, 0, 200)
+        && isValidNumber(data.finalAmount, 1, 55000000)
+        && data.finalAmount == data.subtotal + data.shippingCharge
+        && data.paymentMethod in ['COD', 'UPI_QR', 'WHATSAPP', 'ONLINE']
+        && data.paymentStatus in ['Pending', 'Pending Verification', 'Verified Paid', 'Failed', 'Refunded']
+        && (!('upiTransactionRef' in data) || isValidString(data.upiTransactionRef, 0, 64))
+        && data.orderStatus in ['Pending Confirmation', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled']
+        && isValidString(data.trackingCourier, 0, 100)
+        && isValidString(data.trackingNumber, 0, 100)
+        && isValidString(data.trackingUrl, 0, 300)
+        && isValidString(data.adminNotes, 0, 500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'role', 'createdAt'])
+        && isValidId(data.uid)
+        && isValidString(data.email, 3, 180)
+        && data.role == 'admin'
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection: /test/connection (startup connectivity probe) ---
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // --- Collection: /products/{productId} ---
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (existing().status == 'active' || isAdmin());
+      allow list: if resource.data.status == 'active' || isAdmin();
+
+      allow create: if isValidId(productId)
+        && isAdmin()
+        && isValidProduct(incoming())
+        && incoming().id == productId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(productId)
+        && isValidProduct(incoming())
+        && isAdmin()
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'description', 'category', 'images', 'price',
+            'weightGrams', 'shippingRatePerKgOverride', 'stock',
+            'status', 'featured', 'allowCod', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        );
+
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // --- Collection: /productSources/{productId} (STRICTLY ADMIN ONLY) ---
+    match /productSources/{productId} {
+      allow get: if isValidId(productId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(productId)
+        && isAdmin()
+        && isValidProductSource(incoming())
+        && incoming().productId == productId
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(productId)
+        && isValidProductSource(incoming())
+        && isAdmin()
+        && incoming().productId == existing().productId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'actualItemName', 'sourceNote', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // --- Collection: /settings/{settingId} ---
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'shipping';
+      allow list: if false;
+
+      allow create: if isValidId(settingId)
+        && settingId == 'shipping'
+        && isAdmin()
+        && isValidShippingSettings(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(settingId)
+        && settingId == 'shipping'
+        && isValidShippingSettings(incoming())
+        && isAdmin()
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'ratePerKg', 'minBillableWeightGrams', 'slabIncrementGrams',
+          'freeShippingThreshold', 'warehouseName', 'warehouseAddress',
+          'warehouseCity', 'warehouseState', 'warehousePin',
+          'onlinePaymentConfigured', 'upiId', 'whatsappNumber', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // --- Collection: /orders/{orderId} (strict PII isolation) ---
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isVerifiedUser() && (
+        existing().customerId == request.auth.uid || isAdmin()
+      );
+
+      allow list: if isVerifiedUser() && (
+        resource.data.customerId == request.auth.uid || isAdmin()
+      );
+
+      allow create: if isValidId(orderId)
+        && isVerifiedUser()
+        && isValidOrder(incoming())
+        && incoming().orderId == orderId
+        && incoming().customerId == request.auth.uid
+        && incoming().customerEmail == request.auth.token.email
+        && incoming().orderStatus == 'Pending Confirmation'
+        && incoming().paymentStatus == (incoming().paymentMethod == 'COD' ? 'Pending' : 'Pending Verification')
+        && incoming().shippingOverrideReason == ''
+        && incoming().trackingCourier == ''
+        && incoming().trackingNumber == ''
+        && incoming().trackingUrl == ''
+        && incoming().adminNotes == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(orderId)
+        && isValidOrder(incoming())
+        && isVerifiedUser()
+        && incoming().orderId == existing().orderId
+        && incoming().customerId == existing().customerId
+        && incoming().customerEmail == existing().customerEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'orderStatus', 'paymentStatus', 'trackingCourier', 'trackingNumber',
+              'trackingUrl', 'shippingCharge', 'shippingOverrideReason',
+              'finalAmount', 'adminNotes', 'updatedAt'
+            ])
+          )) ||
+          (existing().customerId == request.auth.uid
+            && existing().orderStatus == 'Pending Confirmation'
+            && incoming().orderStatus == 'Cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'updatedAt']))
+        );
+
+      allow delete: if false;
+    }
+
+    // --- Collection: /admins/{uid} ---
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isVerifiedUser() && (
+        request.auth.uid == uid || isAdmin()
+      );
+      allow list: if isAdmin();
+
+      allow create: if isValidId(uid)
+        && isAdmin()
+        && isValidAdminRecord(incoming())
+        && incoming().uid == uid
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+  }
+}

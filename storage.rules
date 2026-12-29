@@ -1,0 +1,29 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'ybansal0123@gmail.com' ||
+          firestore.exists(/databases/ai-studio-b14e4d3d-b3ca-4c25-b807-a8e3f5ba872a/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    // Product images: publicly readable, verified admin upload only (images <= 5 MB)
+    match /products/{productId}/{fileName} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource != null
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|jpg|png|webp|avif)');
+      allow delete: if isAdmin();
+    }
+
+    // Default deny everything else
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

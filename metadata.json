@@ -1,0 +1,6 @@
+{
+  "name": "UrbanCart",
+  "description": "Modern dropshipping e-commerce storefront with dynamic weight-based shipping calculation, Firebase order tracking, and a secure admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

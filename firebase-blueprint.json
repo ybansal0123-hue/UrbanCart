@@ -1,0 +1,391 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A dropshipping catalog item sold on UrbanCart with weight-based shipping metadata.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 2000
+        },
+        "category": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 50,
+          "description": "Admin-defined or standard product category."
+        },
+        "images": {
+          "type": "array",
+          "description": "Bounded list (1 to 8) of Firebase Storage or HTTPS/root-relative image paths."
+        },
+        "price": {
+          "type": "number",
+          "description": "Unit selling price in INR."
+        },
+        "weightGrams": {
+          "type": "number",
+          "description": "Unit weight in grams used for dynamic shipment calculation."
+        },
+        "shippingRatePerKgOverride": {
+          "type": "number",
+          "description": "Optional per-product rate per KG in INR (0 means inherit global shipping setting)."
+        },
+        "stock": {
+          "type": "number",
+          "description": "Available inventory units."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "inactive"]
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "allowCod": {
+          "type": "boolean",
+          "description": "When false, product only supports Online Payment (UPI)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "category",
+        "images",
+        "price",
+        "weightGrams",
+        "shippingRatePerKgOverride",
+        "stock",
+        "status",
+        "featured",
+        "allowCod",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ShippingSettings": {
+      "title": "ShippingSettings",
+      "description": "Global dynamic weight-based shipping and warehouse configuration managed by admins.",
+      "type": "object",
+      "properties": {
+        "ratePerKg": {
+          "type": "number"
+        },
+        "minBillableWeightGrams": {
+          "type": "number"
+        },
+        "slabIncrementGrams": {
+          "type": "number"
+        },
+        "freeShippingThreshold": {
+          "type": "number"
+        },
+        "warehouseName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "warehouseAddress": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300
+        },
+        "warehouseCity": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "warehouseState": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "warehousePin": {
+          "type": "string",
+          "pattern": "^[0-9]{6}$",
+          "minLength": 6,
+          "maxLength": 6
+        },
+        "onlinePaymentConfigured": {
+          "type": "boolean"
+        },
+        "upiId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 15
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ratePerKg",
+        "minBillableWeightGrams",
+        "slabIncrementGrams",
+        "freeShippingThreshold",
+        "warehouseName",
+        "warehouseAddress",
+        "warehouseCity",
+        "warehouseState",
+        "warehousePin",
+        "onlinePaymentConfigured",
+        "upiId",
+        "whatsappNumber",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order record containing isolated delivery PII, bounded line items (1-20), verified weight-based shipping breakdown, and workflow status.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 40,
+          "pattern": "^UC-[0-9]{8}-[A-Z0-9]{4,8}$"
+        },
+        "customerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[6-9][0-9]{9}$"
+        },
+        "address": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 300
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "state": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "pinCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[0-9]{6}$"
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded array of 1 to 20 ordered product line items."
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "totalWeightGrams": {
+          "type": "number"
+        },
+        "billableWeightGrams": {
+          "type": "number"
+        },
+        "shippingRatePerKg": {
+          "type": "number"
+        },
+        "shippingCharge": {
+          "type": "number"
+        },
+        "shippingOverrideReason": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "finalAmount": {
+          "type": "number"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["COD", "UPI_QR", "WHATSAPP", "ONLINE"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["Pending", "Pending Verification", "Verified Paid", "Failed", "Refunded"]
+        },
+        "upiTransactionRef": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "orderStatus": {
+          "type": "string",
+          "enum": ["Pending Confirmation", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled"]
+        },
+        "trackingCourier": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "trackingNumber": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "trackingUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "adminNotes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderId",
+        "customerId",
+        "customerEmail",
+        "customerName",
+        "phone",
+        "address",
+        "city",
+        "state",
+        "pinCode",
+        "items",
+        "subtotal",
+        "totalWeightGrams",
+        "billableWeightGrams",
+        "shippingRatePerKg",
+        "shippingCharge",
+        "shippingOverrideReason",
+        "finalAmount",
+        "paymentMethod",
+        "paymentStatus",
+        "upiTransactionRef",
+        "orderStatus",
+        "trackingCourier",
+        "trackingNumber",
+        "trackingUrl",
+        "adminNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized admin role mapping document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "ProductSource": {
+      "title": "ProductSource",
+      "description": "Strictly admin-only record mapping a storefront product to its actual supplier/source item name and optional link.",
+      "type": "object",
+      "properties": {
+        "productId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actualItemName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sourceNote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["productId", "actualItemName", "sourceNote", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Storefront catalog items. Active items are publicly readable; all writes require verified admin role."
+    },
+    "/productSources/{productId}": {
+      "schema": { "$ref": "#/entities/ProductSource" },
+      "description": "Admin-only private actual supplier/source item names. Completely hidden from customers."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/ShippingSettings" },
+      "description": "Global dynamic shipping, UPI QR, WhatsApp, and warehouse configuration at /settings/shipping."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders containing delivery PII. Strictly restricted to owning customerId or verified admin."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin RBAC registry used by isAdmin() security rule check."
+    }
+  }
+}
